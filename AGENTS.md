@@ -1,0 +1,1 @@
+[Global config](~/.codex/AGENTS.md)
