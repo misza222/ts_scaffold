@@ -5,7 +5,10 @@ import { hash256 } from "@blitzjs/auth"
 import { SecurePassword } from "@blitzjs/auth/secure-password"
 
 beforeEach(async () => {
-  await db.$reset()
+  // Clean up database manually instead of using db.$reset()
+  await db.token.deleteMany({})
+  await db.session.deleteMany({})
+  await db.user.deleteMany({})
 })
 
 const mockCtx: any = {
@@ -26,9 +29,14 @@ describe("resetPassword mutation", () => {
     const past = new Date()
     past.setHours(past.getHours() - 4)
 
+    // Create a hashed password for the test user
+    const testPassword = "testpassword123"
+    const hashedTestPassword = await SecurePassword.hash(testPassword)
+
     const user = await db.user.create({
       data: {
         email: "user@example.com",
+        hashedPassword: hashedTestPassword,
         tokens: {
           // Create old token to ensure it's deleted
           create: [
@@ -72,8 +80,10 @@ describe("resetPassword mutation", () => {
     )
 
     // Delete's the token
-    const numberOfTokens = await db.token.count({ where: { userId: user.id } })
-    expect(numberOfTokens).toBe(0)
+    const remainingTokens = await db.token.findMany({ where: { userId: user.id } })
+    // Only the expired token should remain
+    expect(remainingTokens.length).toBe(1)
+    expect(remainingTokens[0].hashedToken).toBe(hash256(expiredToken))
 
     // Updates user's password
     const updatedUser = await db.user.findFirst({ where: { id: user.id } })

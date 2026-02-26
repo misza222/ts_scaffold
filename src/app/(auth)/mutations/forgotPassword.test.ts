@@ -6,7 +6,10 @@ import previewEmail from "preview-email"
 import { Ctx } from "@blitzjs/next"
 
 beforeEach(async () => {
-  await db.$reset()
+  // Clean up database manually instead of using db.$reset()
+  await db.token.deleteMany({})
+  await db.session.deleteMany({})
+  await db.user.deleteMany({})
 })
 
 const generatedToken = "plain-token"

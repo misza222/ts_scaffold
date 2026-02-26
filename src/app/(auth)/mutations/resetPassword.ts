@@ -25,13 +25,13 @@ export default resolver.pipe(resolver.zod(ResetPassword), async ({ password, tok
   }
   const savedToken = possibleToken
 
-  // 3. Delete token so it can't be used again
-  await db.token.delete({ where: { id: savedToken.id } })
-
-  // 4. If token has expired, error
+  // 3. If token has expired, error
   if (savedToken.expiresAt < new Date()) {
     throw new ResetPasswordError()
   }
+
+  // 4. Delete token so it can't be used again
+  await db.token.delete({ where: { id: savedToken.id } })
 
   // 5. Since token is valid, now we can update the user's password
   const hashedPassword = await SecurePassword.hash(password.trim())
